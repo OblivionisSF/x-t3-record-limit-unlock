@@ -18,8 +18,18 @@ camera's configuration data (`cfgdata`) over the service ("jig") USB interface.
 **No firmware is flashed.** Only 48 bytes in the camera's configuration area are changed,
 and a backup is taken before every write.
 
-Tested on: **X-T3, firmware 5.11**. The countdown changed from `19:59 / 29:59` to
-`2:00:00` and recording continues past the old limits.
+Tested on: **X-T3, firmware 5.11, Windows only** (once). Linux / macOS are untested; other
+models and firmware versions are unverified.
+
+**What you get:** the countdown is **no longer capped at the stock 20/30 minutes**; it is
+computed from the card-estimated available recording time, with a ceiling of 7200 seconds
+(2 hours) from the config:
+
+- on a large, empty card the countdown is close to `2:00:00`;
+- on a small or nearly full card it shows less (e.g. 40 minutes) — that is the card limit,
+  not the old cap still being enforced;
+- what is certain is that it **no longer starts at 19:59 / 29:59**, not that it always
+  shows exactly 2:00:00.
 
 ---
 
@@ -44,30 +54,35 @@ when it gets too hot.
 
 ---
 
-## Workflow
+## Workflow (overview)
 
-```mermaid
-flowchart LR
-    A[Service mode<br/>SHUTTER + UP] --> B[info]
-    B --> C[dump<br/>full backup]
-    C --> D[peek 0x8E4D]
-    D --> E[patch 7200<br/>--wait 90]
-    E --> F[battery pull<br/>cold boot]
-    F --> G[verify countdown<br/>record &gt; 20/30 min]
-```
+1. Put the camera into service mode: power off, connect USB, hold **SHUTTER + UP**, power on
+   and keep holding 2-5 s (blank screen + orange LED).
+2. python xt3_cfg.py info — confirm it connects and reports X-T3.
+3. python xt3_cfg.py dump cfg.bin — **full backup** (4.7 MB).
+4. python xt3_cfg.py peek 0x8E4D — confirm the stock values 1198 1200 1797 1799 ....
+5. python xt3_cfg.py patch 0x8E4D 7200 --wait 90 — write and save; **wait the full 90 s**.
+6. Power off, **remove the battery for 10 s**, reinsert, boot normally.
+7. Verify: peek shows 7200 ...; the countdown no longer starts at 19:59 / 29:59;
+   recording goes past 20/30 minutes.
 
-Full flowchart, patch sequence diagram, troubleshooting tree and checklist:
-**[docs/FLOW.en.md](docs/FLOW.en.md)** (Chinese: [docs/FLOW.md](docs/FLOW.md))
+What to do when a step fails: see the troubleshooting table in
+**[docs/FLOW.en.md](docs/FLOW.en.md)** (Chinese: [docs/FLOW.md](docs/FLOW.md)).
 
 ---
 
-## Requirements
+## Requirements and test status
+
+| Platform | Status |
+|---|---|
+| Windows 10/11 + Zadig (WinUSB) | tested once (X-T3 / 5.11) |
+| Linux (udev rules or root) | **untested** (should work via libusb, but not verified) |
+| macOS | **untested** |
+| other models / firmware | **unverified** — do not assume it works |
 
 - Python 3.9+
 - `pip install libusb1`
 - A USB **data** cable (not charge-only), plugged into a **USB-A** port on the PC
-- Windows: WinUSB driver for `04CB:FF80` (install once with [Zadig](https://zadig.akeo.ie/))
-- Linux: udev rules from the `fffw` project, or run as root
 
 ---
 
@@ -141,10 +156,15 @@ The config is only reloaded from EEPROM on a cold boot.
 
 ## Step 7 — Verify
 
-- Movie mode, 4K 59.94P: countdown should show ~`2:00:00` (or `119:59`)
-- `python xt3_cfg.py peek 0x8E4D` should print `7200 7200 ...`
-- Record for more than 20 / 30 minutes — it should keep going until the camera hits its
-  thermal limit
+- `python xt3_cfg.py peek 0x8E4D` should print `7200 7200 ...` (the most reliable check)
+- Movie mode, 4K 59.94P: the countdown **no longer starts at 19:59**; the exact number
+  depends on the free space on the card (close to `2:00:00` on a large empty card, shorter
+  on a small or nearly full one)
+- Record for more than 20 / 30 minutes — it should keep going until the card fills or the
+  camera hits its thermal limit
+
+> The criterion is that the cap is no longer 20/30 minutes, not that the display always
+> shows 2:00:00.
 
 ---
 
@@ -205,10 +225,92 @@ A **factory reset** rewrites the configuration defaults, so the cap comes back.
 - the whole configuration area: write back `cfg.bin`;
 - the stock values are known (see "Restore").
 
-**This project is AI-generated**; review the code, docs and conclusions yourself. The author
-is not responsible for any device damage or data loss.
-**Use at your own risk.** Unofficial tool, not affiliated with Fujifilm. Not recommended for
-people without modding experience.
+**This project is AI-generated**; review the code, docs and conclusions yourself. The full
+terms are in the [Disclaimer](#disclaimer) below.
+
+---
+
+## Disclaimer
+
+> By using this project you acknowledge that you have read, understood and agreed to all of
+> the following. Do not use it if you disagree.
+
+**1. Unofficial**
+
+This is a personal research project. It is **not affiliated with, endorsed by, or supported
+by FUJIFILM**. "FUJIFILM", "X-T3" and related marks belong to their respective owners and are
+used only to describe compatibility.
+
+**2. No official firmware or copyrighted material**
+
+This repository **does not contain** any Fujifilm firmware (e.g. `FWUP0019.DAT`), firmware
+images, keys, calibration data, or other copyrighted/licensed material. The tool only
+contains scripts that operate on the configuration area of **your own** camera, which you
+must legally own.
+
+**3. No warranty**
+
+The project is provided **"AS IS"**, without warranty of any kind, express or implied,
+including but not limited to merchantability, fitness for a particular purpose,
+non-infringement, or freedom from errors or interruption. The author does not guarantee
+correctness, safety, or suitability for any purpose.
+
+**4. Use at your own risk**
+
+Writing the camera configuration area in service mode is risky. Possible consequences
+include, but are not limited to:
+
+- corrupted configuration, lost settings, broken features;
+- the camera failing to boot, requiring a reflash or service repair;
+- voiding the warranty;
+- loss of recorded data.
+
+**The author accepts no liability for any direct or indirect damage (device, data, time,
+income, etc.) resulting from the use of this project.**
+
+**5. Scope of use**
+
+- only on devices **you own**;
+- not for modifying devices on behalf of others, commercial services, or any use without the
+  owner's consent;
+- not for unlawful purposes.
+
+**6. Legal compliance**
+
+Rules about recording duration, radio equipment, firmware modification and warranty terms
+vary by country/region. **You are responsible for checking and complying with local laws,
+regulations and warranty terms.** This project does not encourage or assist in circumventing
+any legal restriction.
+
+**7. No guarantee of results**
+
+- the countdown depends on **free card space** and the actual bitrate; it is not guaranteed
+  to equal 2 hours;
+- the camera may stop earlier due to **overheating, battery, or a full card** — that is the
+  camera's own protection;
+- configuration layouts may differ between firmware versions, models and regions; **no
+  guarantee of compatibility**.
+
+**8. Limited testing**
+
+Tested **once** on **X-T3, firmware 5.11, Windows**. **Linux and macOS are untested**; other
+models and firmware versions are unverified. Do not generalise "works on X-T3 5.11" to other
+combinations.
+
+**9. Third-party components**
+
+`fffw/ff80` comes from [tiredboffin/fffw](https://github.com/tiredboffin/fffw) (MIT); the
+cfgdata approach and offset reference fujiflake's X-T4 tool. See [NOTICE.md](NOTICE.md).
+
+**10. AI-generated content**
+
+The code, documentation and analysis were produced with **AI assistance** and may contain
+errors or outdated information. Review and verify before use.
+
+**11. Miscellaneous**
+
+No official support or guaranteed fixes are provided. The author may change or discontinue
+the project at any time. If you disagree with any of the above, do not use the project.
 
 ---
 

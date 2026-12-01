@@ -8,6 +8,12 @@ respective parts.
 This repository was produced with **AI assistance** — code, documentation and analysis.
 Review everything yourself before using it on hardware.
 
+## No official firmware or copyrighted material
+
+This repository does **not** contain any Fujifilm firmware (for example `FWUP0019.DAT`),
+firmware images, keys, calibration data, or other copyrighted or licensed material. It
+contains only tooling that operates on the configuration area of a camera you own.
+
 ## Risk
 
 Modifying the camera's configuration data (`cfgdata`) can lose settings, break features, or,

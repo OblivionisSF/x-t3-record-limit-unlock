@@ -98,8 +98,13 @@ The first attempt failed because power was cut after only 5 seconds.
 python xt3_cfg.py peek 0x8E4D     # should print 7200 ...
 ```
 
-- 4K60p countdown: `19:59` → `2:00:00` (or `119:59`)
-- Recording continues past 20 / 30 minutes
+- the 4K60p countdown **no longer starts at `19:59`**; the exact value depends on free card
+  space (close to `2:00:00` on a large empty card, shorter on a small or nearly full one);
+- recording goes past 20/30 minutes and only stops when the card fills or thermal protection
+  triggers.
+
+> The criterion is that the cap is no longer 20/30 minutes, not that the display always
+> shows 2:00:00.
 
 ---
 
