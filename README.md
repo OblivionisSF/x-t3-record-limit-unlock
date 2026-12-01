@@ -34,6 +34,23 @@ when it gets too hot.
 
 ---
 
+## Workflow
+
+```mermaid
+flowchart LR
+    A[Service mode<br/>SHUTTER + UP] --> B[info]
+    B --> C[dump<br/>full backup]
+    C --> D[peek 0x8E4D]
+    D --> E[patch 7200<br/>--wait 90]
+    E --> F[battery pull<br/>cold boot]
+    F --> G[verify countdown<br/>record &gt; 20/30 min]
+```
+
+Full flowchart, patch sequence diagram, troubleshooting tree and checklist:
+**[docs/FLOW.md](docs/FLOW.md)**
+
+---
+
 ## Requirements
 
 - Python 3.9+
@@ -165,6 +182,19 @@ A **factory reset** rewrites the configuration defaults, so the cap comes back.
 **Use at your own risk.** This is an unofficial tool, not affiliated with Fujifilm.
 
 ---
+
+## Repository layout
+
+```
+.
+├─ xt3_cfg.py              patcher: info / dump / find / peek / patch
+├─ fffw/ff80/              jig-mode USB library (vendored, MIT)
+├─ docs/
+│  ├─ FLOW.md              workflow diagrams, troubleshooting, checklist
+│  └─ TECHNICAL.md         reverse-engineering notes (Chinese)
+├─ LICENSE                 MIT
+└─ NOTICE.md               third-party credits
+```
 
 ## Credits
 
