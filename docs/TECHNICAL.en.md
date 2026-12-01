@@ -158,7 +158,7 @@ Exact temperatures have not been extracted from the firmware.
    shifted encodings, resource area and string tables — nothing. The value is not in the
    firmware.
 2. **Decompiling the firmware to find a timer**: fully decompiled seg0 (≈12,700 functions)
-   and seg1 (≈13,000 functions), located the record state machine, the `reccont` task, the
+   and seg1 (≈11,000 functions), located the record state machine, the `reccont` task, the
    message dispatch tables and the VPU/RPC driver — but no duration constant anywhere.
 3. **SD fast-boot probe**: patched the firmware to speed up global timers, hoping the
    countdown would run fast. The camera hung after lens self-test (battery pull to

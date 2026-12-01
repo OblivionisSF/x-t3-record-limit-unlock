@@ -15,8 +15,9 @@
 Remove the **20 / 30-minute movie recording cap** on the Fujifilm **X-T3** by editing the
 camera's configuration data (`cfgdata`) over the service ("jig") USB interface.
 
-**No firmware is flashed.** Only 48 bytes in the camera's configuration area are changed,
-and a backup is taken before every write.
+**No firmware is flashed.** Only 48 bytes in the camera's configuration area are changed;
+the tool backs up those 48 bytes before every write, but **you must dump the full
+configuration area yourself first**.
 
 Tested on: **X-T3, firmware 5.11, Windows only** (once). Linux / macOS are untested; other
 models and firmware versions are unverified.
@@ -116,6 +117,8 @@ Expected output:
 device: {'product': 'X-T3', 'fw': '2.58', 'vendor': 'FUJIFILM'}
 cfg size: 4,718,592 bytes   max rw: 256
 ```
+
+> `fw: 2.58` here is the config/EEP version, not the main firmware (5.11).
 
 ## Step 4 — Back up the configuration (read-only)
 
