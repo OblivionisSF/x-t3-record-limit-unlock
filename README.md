@@ -167,8 +167,14 @@ python xt3_cfg.py patch 0x8E4D 7200 --wait 90
 1797 1799 1797 1799 1799 1797
 ```
 
-把这张表写回 `0x8E4D` 即可（同样走 `patch` 流程）；也可以写回 `backups/` 里的 48 字节备份，
-或者直接用 `cfg.bin` 恢复整个配置区。
+把备份写回即可（写入前会再备份当前值）：
+
+```bash
+python xt3_cfg.py restore backups/caps-YYYYMMDD-HHMMSS.bin --wait 90
+```
+
+也可以按上面的 24 个值自己做一个 48 字节文件（little‑endian u16）再 `restore`；
+整个配置区可以直接用 `cfg.bin` 恢复。写回后同样要**拔电池冷启动**。
 
 **恢复出厂设置**会把配置重写为默认值，上限会回来。
 
@@ -286,7 +292,7 @@ python xt3_cfg.py patch 0x8E4D 7200 --wait 90
 
 ```
 .
-├─ xt3_cfg.py              工具：info / dump / find / peek / patch
+├─ xt3_cfg.py              工具：info / dump / find / peek / patch / restore
 ├─ fffw/ff80/              jig 模式 USB 库（内置，MIT）
 ├─ docs/
 │  ├─ FLOW.md              流程图、排查、清单（中文）

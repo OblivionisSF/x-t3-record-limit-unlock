@@ -21,6 +21,7 @@ Commands:
     python xt3_cfg.py find  cfg.bin
     python xt3_cfg.py patch 0x8E4D 7200          # write + save
     python xt3_cfg.py patch 0x8E4D 7200 --dry-run
+    python xt3_cfg.py restore backups/caps-*.bin   # write a backup back
 """
 from __future__ import annotations
 
@@ -31,6 +32,7 @@ import os
 import struct
 import sys
 import time
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "fffw", "ff80"))
@@ -223,6 +225,54 @@ def cmd_patch(args):
         ctx.close()
 
 
+def cmd_restore(args):
+    """Write a 48-byte backup (from backups/ or the stock table) back to the camera."""
+    data = Path(args.file).read_bytes()
+    if len(data) != CAP_SIZE:
+        raise SystemExit(f"backup must be exactly {CAP_SIZE} bytes, got {len(data)}")
+    print("WARNING: AI-generated tool. Restoring cfgdata is risky.")
+    print("         Wait the full 90 s after saving before cutting power.")
+    ctx, h, fft, jig = open_camera()
+    try:
+        info = device_info(jig)
+        print("device:", info)
+        if "X-T3" not in info.get("product", "") and "X-T3" not in info.get("vendor", "") and not args.force:
+            raise SystemExit(f"refusing: product is {info.get('product')!r} (use --force to override)")
+
+        cur = bytes(jig.read_config_data(0, args.offset, CAP_SIZE))
+        print("current:", describe(struct.unpack("<%dH" % CAP_COUNT, cur)))
+        print("restore:", describe(struct.unpack("<%dH" % CAP_COUNT, data)))
+        if args.dry_run:
+            print("dry run, nothing written")
+            return
+
+        backup_dir = os.path.join(HERE, "backups")
+        os.makedirs(backup_dir, exist_ok=True)
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        with open(os.path.join(backup_dir, f"pre-restore-{stamp}.bin"), "wb") as f:
+            f.write(cur)
+        print("backup of the current 48 bytes saved")
+
+        jig.write_config_data(0, args.offset, bytearray(data))
+        back = bytes(jig.read_config_data(0, args.offset, CAP_SIZE))
+        if back != data:
+            raise SystemExit("verify failed: read-back differs")
+        print("written:", describe(struct.unpack("<%dH" % CAP_COUNT, back)))
+
+        jig.app80_request(0x22, bytearray([0xFF]))
+        wait = getattr(args, "wait", 90)
+        print(f"save requested, waiting {wait}s for the EEPROM write ...")
+        time.sleep(wait)
+        fft.nop()
+        r = jig.app80_response()
+        ok = r[0] == 0x22 and r[1] == 0
+        print("save:", "OK" if ok else f"unexpected response {r[:6].hex()}")
+    finally:
+        with contextlib.suppress(Exception):
+            fft.close_session()
+        ctx.close()
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description="X-T3 cfgdata / video-cap helper")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -251,6 +301,14 @@ def main(argv):
     p.add_argument("offset", type=lambda s: int(s, 0))
     p.add_argument("count", type=int, nargs="?", default=48)
     p.set_defaults(func=cmd_peek)
+
+    p = sub.add_parser("restore")
+    p.add_argument("file", help="48-byte backup file (e.g. backups/caps-*.bin)")
+    p.add_argument("--offset", type=lambda s: int(s, 0), default=0x8E4D)
+    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--force", action="store_true")
+    p.add_argument("--wait", type=int, default=90)
+    p.set_defaults(func=cmd_restore)
 
     args = ap.parse_args(argv[1:])
     args.func(args)

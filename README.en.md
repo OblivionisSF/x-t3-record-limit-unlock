@@ -182,8 +182,15 @@ The original 24 values are:
 1797 1799 1797 1799 1799 1797
 ```
 
-Restore by writing this table back at `0x8E4D` (same `patch` flow), or write back the
-48-byte backup created in `backups/`, or restore the whole `cfg.bin` dump.
+Write a backup back (the current values are backed up again before writing):
+
+```bash
+python xt3_cfg.py restore backups/caps-YYYYMMDD-HHMMSS.bin --wait 90
+```
+
+You can also build a 48-byte file from the 24 values above (little-endian u16) and
+`restore` it; the whole configuration area can be restored from `cfg.bin`. A **battery pull
+(cold boot)** is required afterwards as well.
 
 A **factory reset** rewrites the configuration defaults, so the cap comes back.
 
@@ -321,7 +328,7 @@ the project at any time. If you disagree with any of the above, do not use the p
 
 ```
 .
-├─ xt3_cfg.py              patcher: info / dump / find / peek / patch
+├─ xt3_cfg.py              patcher: info / dump / find / peek / patch / restore
 ├─ fffw/ff80/              jig-mode USB library (vendored, MIT)
 ├─ docs/
 │  ├─ FLOW.md              workflow diagrams, troubleshooting (Chinese)
