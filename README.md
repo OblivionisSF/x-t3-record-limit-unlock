@@ -29,6 +29,20 @@
 
 ---
 
+## 前作与致谢
+
+这个项目的**方向不是我们发现的**，来自 Reddit 上 fujiflake 发布的 X‑T4 录制限制工具：
+
+- [A tool to remove the 30 minute record limit (X‑T4)](https://www.reddit.com/r/FujifilmX/comments/1xdh3xu/a_tool_to_remove_the_30_minute_record_limit_xt4/)
+- 它最早指出：限制存在于 cfgdata、偏移 `0x8E4D`、24 个 u16 秒值、服务模式进入方式、以及
+  保存/校验流程；
+- 本项目**没有包含、也没有修改它的代码**，只是把同样的思路应用到 X‑T3，并复用了 MIT 许可的
+  [tiredboffin/fffw](https://github.com/tiredboffin/fffw) jig 库。
+
+如果你认为署名方式不合适，或希望调整措辞、补充信息、甚至要求删除，请开 issue，我会尽快处理。
+
+---
+
 ## 原理
 
 录制上限**不在固件镜像里**，而在相机每台机器独立的配置数据中（4,718,592 字节，开机时映射到 RAM 的 `0x3E68000`）：

@@ -24,22 +24,23 @@ but it does write the camera's configuration area in service mode. **Use at your
 
 - Source: https://github.com/tiredboffin/fffw
 - Files: `fffw/ff80/**`
-- License: MIT (see the upstream repository's `LICENSE.md`)
+- License: MIT — copyright notice reproduced in `fffw/ff80/LICENSE.md`
 - Purpose: USB transport and the ff80 "jig" protocol used to read/write the camera's
   configuration data.
 
 Vendored unmodified, with `__pycache__` removed.
 
-## fujiflake — X-T4 video limit tool
+## fujiflake — X-T4 video limit tool (prior work, not redistributed)
 
 - Source: [Reddit post — "A tool to remove the 30 minute record limit (X-T4)"](https://www.reddit.com/r/FujifilmX/comments/1xdh3xu/a_tool_to_remove_the_30_minute_record_limit_xt4/)
   (distributed as a zip; the project has no GitHub repository)
-- Used as: reference for the `cfgdata` offset (`0x8E4D`), the 24 × u16 layout, the
-  service-mode entry procedure, and the save/verify flow.
-- License: MIT
-
-This repository does not include the fujiflake source; `xt3_cfg.py` is an independent
-implementation that reuses the `fffw` library for transport.
+- Role: this project **follows their approach** and uses the cfgdata offset, the 24 × u16
+  layout, the service-mode entry procedure and the save/verify flow they documented.
+- License: the distributed zip contains **no explicit license** for their own code, so this
+  repository does **not redistribute it**. `xt3_cfg.py` is an independent X-T3
+  implementation and only reuses the MIT-licensed `fffw` library for transport.
+- If you are the author and would like different attribution, wording or removal, please
+  open an issue — it will be handled promptly.
 
 ## Fujifilm
 

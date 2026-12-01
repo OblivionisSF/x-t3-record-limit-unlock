@@ -34,6 +34,23 @@ computed from the card-estimated available recording time, with a ceiling of 720
 
 ---
 
+## Prior work and credits
+
+The **direction of this project is not ours**. It comes from the X-T4 record limit tool
+published by fujiflake on Reddit:
+
+- [A tool to remove the 30 minute record limit (X-T4)](https://www.reddit.com/r/FujifilmX/comments/1xdh3xu/a_tool_to_remove_the_30_minute_record_limit_xt4/)
+- They identified that the limit lives in cfgdata at offset `0x8E4D` as 24 u16 seconds, plus
+  the service-mode entry and the save/verify flow.
+- This repository **does not contain or modify their code**. It applies the same idea to the
+  X-T3 and reuses the MIT-licensed [tiredboffin/fffw](https://github.com/tiredboffin/fffw)
+  jig library.
+
+If you think the attribution is wrong, or want it changed, extended or removed, please open
+an issue and it will be handled promptly.
+
+---
+
 ## Why it works
 
 The recording limit is **not** in the firmware image. It lives in the camera's per-unit

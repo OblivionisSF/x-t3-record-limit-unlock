@@ -4,6 +4,10 @@
 
 本文是 `x-t3-record-limit-unlock` 的技术背景，记录了结论、验证方法，以及走过的弯路。
 
+> 方向来自 fujiflake 的 X‑T4 工具（[Reddit 原帖](https://www.reddit.com/r/FujifilmX/comments/1xdh3xu/a_tool_to_remove_the_30_minute_record_limit_xt4/)）：
+> cfgdata、偏移 `0x8E4D`、24 个 u16 秒值、服务模式与保存流程都由其指出。
+> 本项目没有包含其代码，只是把同样的思路应用到 X‑T3。
+
 ---
 
 ## 1. 现象

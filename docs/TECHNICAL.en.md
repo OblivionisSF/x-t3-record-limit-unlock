@@ -5,6 +5,12 @@
 This document is the technical background for `xt3-record-limit-unlock`: the findings, how
 they were verified, and the dead ends.
 
+> The direction comes from fujiflake's X-T4 tool
+> ([Reddit post](https://www.reddit.com/r/FujifilmX/comments/1xdh3xu/a_tool_to_remove_the_30_minute_record_limit_xt4/)):
+> the cfgdata approach, offset `0x8E4D`, 24 u16 seconds, service-mode entry and save flow
+> were identified by them. This project does not include their code; it applies the same
+> idea to the X-T3.
+
 ---
 
 ## 1. Symptoms
