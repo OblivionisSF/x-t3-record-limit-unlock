@@ -166,8 +166,6 @@ A **factory reset** rewrites the configuration defaults, so the cap comes back.
   For long takes use a dummy battery + DC coupler, or a battery grip.
 - **Firmware updates** normally keep `cfgdata`, but re-run `peek` after an update. If the
   values are back to stock, apply the patch again.
-- Firmware 5.11 **no longer splits files at the 4 GB boundary**; long recordings are a
-  single file.
 
 ---
 
