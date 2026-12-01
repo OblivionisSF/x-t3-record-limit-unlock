@@ -1,0 +1,181 @@
+# X-T3 Record Limit Unlock
+
+> 中文名：**X‑T3 录制时长限制破解**
+
+Remove the **20 / 30-minute movie recording cap** on the Fujifilm **X-T3** by editing the
+camera's configuration data (`cfgdata`) over the service ("jig") USB interface.
+
+**No firmware is flashed.** Only 48 bytes in the camera's configuration area are changed,
+and a backup is taken before every write.
+
+Tested on: **X-T3, firmware 5.11**. The countdown changed from `19:59 / 29:59` to
+`2:00:00` and recording continues past the old limits.
+
+---
+
+## Why it works
+
+The recording limit is **not** in the firmware image. It lives in the camera's per-unit
+configuration data (4,718,592 bytes, mapped to RAM at `0x3E68000` at boot):
+
+| Field | Value |
+|---|---|
+| Offset | `0x8E4D` |
+| Format | 24 × little-endian **u16, seconds**, one per movie mode |
+| Stock values | `1198 1200 1797 1799 1799 1797` × 4 groups (19:58 / 20:00 / 29:57 / 29:59) |
+| Patched values | `7200` × 24 (2 hours) |
+
+The camera reads this table at boot, so changing it changes the cap. Thermal protection is
+a completely separate mechanism and stays untouched — the camera still warns and aborts
+when it gets too hot.
+
+> The same table exists on the X-T4 at the same offset; this tool follows the approach of
+> the X-T4 "fujiflake" tool and reuses the `fffw` jig library.
+
+---
+
+## Requirements
+
+- Python 3.9+
+- `pip install libusb1`
+- A USB **data** cable (not charge-only), plugged into a **USB-A** port on the PC
+- Windows: WinUSB driver for `04CB:FF80` (install once with [Zadig](https://zadig.akeo.ie/))
+- Linux: udev rules from the `fffw` project, or run as root
+
+---
+
+## Step 1 — Put the camera into service mode
+
+1. Camera **off**, USB cable connected
+2. **Hold the shutter button + the UP button**
+3. While holding both, turn the camera **on**
+4. Keep holding for ~2–5 seconds
+
+Success looks like: **blank screen + orange indicator LED**.
+
+> If the LED blinks twice and dies, or Zadig shows nothing: try another USB-A port and a
+> different data cable, and hold the buttons longer.
+
+## Step 2 — Driver (Windows, once)
+
+Open Zadig → `Options → List All Devices` → select **04CB / FF80** → choose **WinUSB** →
+`Install Driver`.
+
+## Step 3 — Check the connection
+
+```bash
+cd xt3-video-limit
+python xt3_cfg.py info
+```
+
+Expected output:
+
+```
+device: {'product': 'X-T3', 'fw': '2.58', 'vendor': 'FUJIFILM'}
+cfg size: 4,718,592 bytes   max rw: 256
+```
+
+## Step 4 — Back up the configuration (read-only)
+
+```bash
+python xt3_cfg.py dump cfg.bin
+```
+
+This dumps the whole 4.7 MB configuration area. **Keep this file** — it is a full backup.
+
+You can inspect the cap table before writing:
+
+```bash
+python xt3_cfg.py find cfg.bin      # scan a dump for cap-like tables
+python xt3_cfg.py peek 0x8E4D       # read the 24 values from the camera
+```
+
+## Step 5 — Patch
+
+```bash
+python xt3_cfg.py patch 0x8E4D 7200 --wait 90
+```
+
+- writes `7200` into all 24 slots,
+- reads them back and verifies,
+- asks the camera to save the config to EEPROM,
+- waits **90 seconds** for the EEPROM write to finish.
+
+> **Do not cut power during the wait.** A 5-second wait is not enough on the X-T3 — the
+> write gets interrupted and the values revert at the next boot.
+
+## Step 6 — Power cycle to activate
+
+1. Power the camera off
+2. **Remove the battery for ~10 seconds**
+3. Reinsert the battery and boot normally
+
+The config is only reloaded from EEPROM on a cold boot.
+
+## Step 7 — Verify
+
+- Movie mode, 4K 59.94P: countdown should show ~`2:00:00` (or `119:59`)
+- `python xt3_cfg.py peek 0x8E4D` should print `7200 7200 ...`
+- Record for more than 20 / 30 minutes — it should keep going until the camera hits its
+  thermal limit
+
+---
+
+## Restore
+
+The original 24 values are:
+
+```
+1198 1200 1797 1799 1799 1797
+1198 1200 1797 1799 1799 1797
+1797 1799 1797 1799 1799 1797
+1797 1799 1797 1799 1799 1797
+```
+
+Restore by writing this table back at `0x8E4D` (same `patch` flow), or write back the
+48-byte backup created in `backups/`, or restore the whole `cfg.bin` dump.
+
+A **factory reset** rewrites the configuration defaults, so the cap comes back.
+
+---
+
+## Notes
+
+- **Thermal protection is untouched.** Long recordings still trigger the yellow
+  thermometer warning and, at the thermal limit, the camera aborts the clip and returns to
+  standby. That is expected.
+- **USB-C charging is not power supply.** While recording, the camera drains the battery
+  faster than USB-C can charge it (and charging is throttled when the battery is hot).
+  For long takes use a dummy battery + DC coupler, or a battery grip.
+- **Firmware updates** normally keep `cfgdata`, but re-run `peek` after an update. If the
+  values are back to stock, apply the patch again.
+- Files will still be split at the filesystem limit (~4 GB) during very long recordings.
+
+---
+
+## Safety
+
+- Only 48 bytes of configuration data are changed; no firmware, no bootloader, no SD card.
+- The write goes through the camera's own service-mode commands (the same interface used
+  for factory calibration).
+- A full configuration dump and a 48-byte backup are taken before writing.
+- The main risk is losing power during the EEPROM write — use a charged battery and wait
+  the full 90 seconds.
+
+**Use at your own risk.** This is an unofficial tool, not affiliated with Fujifilm.
+
+---
+
+## Credits
+
+- [`fujiflake`](https://github.com/fujiflake) — the X-T4 video limit tool that identified
+  the `cfgdata` table and its offset.
+- [`tiredboffin/fffw`](https://github.com/tiredboffin/fffw) — the `ff80` jig-mode library
+  (MIT), vendored under `fffw/ff80`.
+- The reverse-engineering notes in [`docs/TECHNICAL.md`](docs/TECHNICAL.md) (Chinese) cover
+  the firmware analysis that led here, including the dead ends.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Third-party components keep their own licenses; see
+[NOTICE.md](NOTICE.md).
