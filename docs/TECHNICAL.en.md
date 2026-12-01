@@ -160,8 +160,9 @@ Exact temperatures have not been extracted from the firmware.
    recover) — system timers are also used in boot sequencing. Abandoned.
 4. **Backup route**: X Acquire has been replaced by the new Tether App and has no backup
    function; the XApp backup file was not accessible.
-5. **fujiflake's X-T4 tool** pointed to the right layer: the value is in cfgdata. On the
-   X-T3 it is the **same offset and the same stock values** — first try worked.
+5. **[fujiflake's X-T4 tool](https://www.reddit.com/r/FujifilmX/comments/1xdh3xu/a_tool_to_remove_the_30_minute_record_limit_xt4/)**
+   pointed to the right layer: the value is in cfgdata. On the X-T3 it is the **same offset
+   and the same stock values** — first try worked.
 
 ### Lesson
 

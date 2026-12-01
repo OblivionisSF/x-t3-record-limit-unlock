@@ -152,7 +152,7 @@ python xt3_cfg.py patch 0x8E4D 7200 --wait 90
 - **热保护没有被改动。** 长时间录制仍会出现黄色温度计警告，到达热限时相机会中止录制并回到待机——这是预期行为。
 - **USB‑C 是充电口，不是供电口。** 录制时放电快于充电（电池发热还会让充电降流）。长时间录制建议用假电池 + 直流电源，或电池手柄。
 - **固件升级**一般会保留 `cfgdata`，但升级后建议跑一次 `peek`；如果值回到原厂，重新应用补丁。
-- 超长录制时文件仍会按文件系统限制（约 4 GB）分段。
+- 5.11 固件**不再按 4 GB 分割文件**，长录制是单个文件。
 
 ---
 
@@ -184,7 +184,8 @@ python xt3_cfg.py patch 0x8E4D 7200 --wait 90
 
 ## 致谢
 
-- [`fujiflake`](https://github.com/fujiflake) —— X‑T4 录制限制工具，最早指出 `cfgdata` 表和偏移；
+- [Reddit 原帖：A tool to remove the 30 minute record limit (X‑T4)](https://www.reddit.com/r/FujifilmX/comments/1xdh3xu/a_tool_to_remove_the_30_minute_record_limit_xt4/)
+  —— fujiflake 的 X‑T4 录制限制工具（以 zip 形式发布，没有 GitHub 仓库），最早指出 `cfgdata` 表和偏移；
 - [`tiredboffin/fffw`](https://github.com/tiredboffin/fffw) —— `ff80` jig 模式库（MIT），内置在 `fffw/ff80`；
 - `docs/TECHNICAL.md` 记录了走到这一步的固件逆向过程，包括走过的弯路。
 

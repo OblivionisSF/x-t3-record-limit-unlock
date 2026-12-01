@@ -15,7 +15,8 @@ Vendored unmodified, with `__pycache__` removed.
 
 ## fujiflake — X-T4 video limit tool
 
-- Source: https://github.com/fujiflake (X-T4 video limit tool)
+- Source: [Reddit post — "A tool to remove the 30 minute record limit (X-T4)"](https://www.reddit.com/r/FujifilmX/comments/1xdh3xu/a_tool_to_remove_the_30_minute_record_limit_xt4/)
+  (distributed as a zip; the project has no GitHub repository)
 - Used as: reference for the `cfgdata` offset (`0x8E4D`), the 24 × u16 layout, the
   service-mode entry procedure, and the save/verify flow.
 - License: MIT

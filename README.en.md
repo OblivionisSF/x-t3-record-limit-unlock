@@ -166,7 +166,8 @@ A **factory reset** rewrites the configuration defaults, so the cap comes back.
   For long takes use a dummy battery + DC coupler, or a battery grip.
 - **Firmware updates** normally keep `cfgdata`, but re-run `peek` after an update. If the
   values are back to stock, apply the patch again.
-- Files will still be split at the filesystem limit (~4 GB) during very long recordings.
+- Firmware 5.11 **no longer splits files at the 4 GB boundary**; long recordings are a
+  single file.
 
 ---
 
@@ -200,8 +201,9 @@ A **factory reset** rewrites the configuration defaults, so the cap comes back.
 
 ## Credits
 
-- [`fujiflake`](https://github.com/fujiflake) — the X-T4 video limit tool that identified
-  the `cfgdata` table and its offset.
+- [Reddit post: A tool to remove the 30 minute record limit (X-T4)](https://www.reddit.com/r/FujifilmX/comments/1xdh3xu/a_tool_to_remove_the_30_minute_record_limit_xt4/)
+  — fujiflake's X-T4 record limit tool (distributed as a zip, no GitHub repository), which
+  first identified the `cfgdata` table and its offset.
 - [`tiredboffin/fffw`](https://github.com/tiredboffin/fffw) — the `ff80` jig-mode library
   (MIT), vendored under `fffw/ff80`.
 - The reverse-engineering notes cover the firmware analysis that led here, including the

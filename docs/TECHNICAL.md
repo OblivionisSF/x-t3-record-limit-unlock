@@ -153,8 +153,8 @@ UI_TIMER_MOVIE_HEAT_ABORT   配套定时器
 3. **SD 快启动探针**：通过改固件把全局定时器加速，试图让倒计时提前结束。结果相机
    在镜头自检后卡死（需拔电池恢复）——系统定时器同时用于启动时序，这条路放弃。
 4. **备份路线**：X Acquire 已被新 Tether App 取代且无备份功能；XApp 备份拿不到文件。
-5. **fujiflake 的 X‑T4 工具**给出正确方向：值在 cfgdata。实测 X‑T3 与之**同偏移、
-   同原厂值**，一次成功。
+5. **[fujiflake 的 X‑T4 工具](https://www.reddit.com/r/FujifilmX/comments/1xdh3xu/a_tool_to_remove_the_30_minute_record_limit_xt4/)**
+   给出正确方向：值在 cfgdata。实测 X‑T3 与之**同偏移、同原厂值**，一次成功。
 
 ### 教训
 
