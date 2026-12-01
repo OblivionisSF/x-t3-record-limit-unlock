@@ -1,6 +1,8 @@
 # 技术记录：X‑T3 录制时限逆向与解除
 
-本文是 `xt3-video-limit` 的技术背景，记录了结论、验证方法，以及走过的弯路。
+[English](TECHNICAL.en.md) | **中文**
+
+本文是 `x-t3-record-limit-unlock` 的技术背景，记录了结论、验证方法，以及走过的弯路。
 
 ---
 

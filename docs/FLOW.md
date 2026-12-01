@@ -1,134 +1,136 @@
-# Workflow / 操作流程
+# 操作流程与故障排查
 
-Bilingual: English first, 中文在后面.
+[English](FLOW.en.md) | **中文**
 
 ---
 
-## 1. End-to-end procedure
+## 1. 端到端流程
 
 ```mermaid
 flowchart TD
-    A[Camera OFF + USB-A data cable] --> B[Hold SHUTTER + UP, then power ON]
-    B --> C{Blank screen + orange LED?}
-    C -- No --> C1[Try another USB-A port / data cable<br/>hold longer / power-cycle and retry]
+    A[相机关机 + USB-A 数据线] --> B[按住 快门+上方向键，再开机]
+    B --> C{黑屏 + 橙色指示灯?}
+    C -- 否 --> C1[换 USB-A 口 / 数据线<br/>按住更久 / 关机重试]
     C1 --> B
-    C -- Yes --> D[Zadig: install WinUSB for 04CB:FF80]
+    C -- 是 --> D[Zadig: 给 04CB:FF80 装 WinUSB]
     D --> E["python xt3_cfg.py info"]
     E --> F{product = X-T3?}
-    F -- No --> F1[Check cable, driver, close tethering apps]
+    F -- 否 --> F1[检查线材/驱动<br/>关掉 Tether App 等占用程序]
     F1 --> E
-    F -- Yes --> G["python xt3_cfg.py dump cfg.bin<br/>(FULL 4.7 MB BACKUP)"]
+    F -- 是 --> G["python xt3_cfg.py dump cfg.bin<br/>（4.7 MB 全量备份）"]
     G --> H["python xt3_cfg.py peek 0x8E4D"]
-    H --> I{1198 / 1200 / 1797 / 1799?}
-    I -- No --> I1[Already patched or different layout<br/>stop and inspect before writing]
-    I -- Yes --> J["python xt3_cfg.py patch 0x8E4D 7200 --wait 90"]
-    J --> K[Wait 90 s — do NOT cut power]
-    K --> L[Power off, remove battery for 10 s]
-    L --> M[Boot normally]
-    M --> N{4K60p countdown ≈ 2:00:00?}
-    N -- No --> N1[Re-enter service mode, peek 0x8E4D<br/>values reverted → retry with a longer wait]
+    H --> I{是 1198 / 1200 / 1797 / 1799?}
+    I -- 否 --> I1[可能已改过或布局不同<br/>先停下检查，不要写]
+    I -- 是 --> J["python xt3_cfg.py patch 0x8E4D 7200 --wait 90"]
+    J --> K[等待 90 秒，不要断电]
+    K --> L[关机，拔电池 10 秒]
+    L --> M[正常开机]
+    M --> N{4K60p 倒计时 ≈ 2:00:00?}
+    N -- 否 --> N1[重进服务模式 peek 0x8E4D<br/>值回退 → 延长等待重试]
     N1 --> H
-    N -- Yes --> O[Record > 20 / 30 min to confirm]
+    N -- 是 --> O[实拍 > 20/30 分钟确认]
 ```
 
-**中文：**
+**要点：**
 
-1. 关机、插 USB‑A 数据线 → 2. 按住快门+上方向键开机 → 3. 黑屏+橙灯即服务模式 →
-4. Zadig 装 WinUSB → 5. `info` 确认型号 → 6. `dump` 做全量备份 →
-7. `peek` 确认原厂值 → 8. `patch 0x8E4D 7200 --wait 90` →
-9. **等 90 秒** → 10. 关机、拔电池 10 秒、开机 → 11. 看 4K60p 倒计时 → 12. 实拍验证。
-
-> 任一步失败：回到 `peek` 检查值是否回退；回退说明保存被打断，重试并延长等待。
+1. 服务模式 = 关机、插线、按住快门+上方向键、开机、保持 2–5 秒；
+2. 先 `dump` 做全量备份，再 `peek` 确认原厂值；
+3. `patch` 后必须等 **90 秒**，然后**拔电池冷启动**；
+4. 最后看 4K60p 倒计时并实拍验证。
 
 ---
 
-## 2. Why it works — boot-time data flow
+## 2. 为什么有效 —— 开机数据流
 
 ```mermaid
 flowchart LR
-    EEP[("EEPROM<br/>cfgdata 4,718,592 B")] -->|memcpy at boot| RAM["RAM<br/>0x3E68000"]
-    RAM --> GET["config getter<br/>get_config_byte(id) / get_config_word(id)"]
-    GET --> MOV["movie module<br/>caps at id = 0x8E4D"]
-    MOV --> UI["countdown / stop timer"]
-    subgraph untouched
-        THERM["thermal manager<br/>CPUTEMP / EXTETEMP / PWBTEMP / BATTTEMP limits"]
+    EEP[("EEPROM<br/>cfgdata 4,718,592 B")] -->|开机 memcpy| RAM["RAM<br/>0x3E68000"]
+    RAM --> GET["配置读取<br/>get_config_byte(id) / get_config_word(id)"]
+    GET --> MOV["电影模块<br/>上限表 id = 0x8E4D"]
+    MOV --> UI["倒计时 / 停止计时器"]
+    subgraph 未改动
+        THERM["热管理<br/>CPUTEMP / EXTETEMP / PWBTEMP / BATTTEMP 上限"]
     end
 ```
 
-**中文：** 相机启动时把 cfgdata 从 EEPROM 拷到 RAM（`0x3E68000`），各模块用“偏移”当 ID
-去读。录制上限就是 `0x8E4D` 处的 24 个 u16。热管理是另一套逻辑，本工具不碰。
+相机启动时把 cfgdata 从 EEPROM 拷到 RAM（`0x3E68000`），各模块用“偏移”当 ID 去读。
+录制上限就是 `0x8E4D` 处的 24 个 u16。热管理是另一套逻辑，本工具不碰。
 
 ---
 
-## 3. Patch transaction
+## 3. 写入事务时序
 
 ```mermaid
 sequenceDiagram
     participant PC as PC (xt3_cfg.py)
-    participant FW as Camera firmware
-    participant RAM as cfgdata RAM copy
+    participant FW as 相机固件
+    participant RAM as cfgdata RAM 副本
     participant EEP as EEPROM
     PC->>FW: write_config_data(0, 0x8E4D, 7200×24)
-    FW->>RAM: patch 48 bytes
+    FW->>RAM: 修改 48 字节
     PC->>FW: read_config_data(0, 0x8E4D, 48)
-    FW-->>PC: 7200 ... (read-back verify)
-    PC->>FW: app80 command 0x22 (save)
-    FW-->>PC: 0x22 0x00 accepted
-    Note over FW,EEP: EEPROM write takes ~90 s
-    PC->>PC: sleep 90 s
-    Note over PC: power off, pull battery 10 s
-    EEP->>RAM: cold boot reloads config
+    FW-->>PC: 7200 ...（回读校验）
+    PC->>FW: app80 命令 0x22（保存）
+    FW-->>PC: 0x22 0x00 受理
+    Note over FW,EEP: EEPROM 实际写入约需 90 秒
+    PC->>PC: 等待 90 秒
+    Note over PC: 关机，拔电池 10 秒
+    EEP->>RAM: 冷启动重新加载配置
 ```
 
-**中文：** 写入只改 RAM；回读只能证明 RAM 改了；`save` 返回 OK 只代表“受理”；
-EEPROM 实际写入约 90 秒，中途断电会回退；写完必须拔电池冷启动才会重新加载。
+**关键点：**
+
+- 写入只改 RAM，回读只能证明 RAM 改了；
+- `save` 返回 OK 只代表“受理”，不代表已落盘；
+- EEPROM 写入约 90 秒，中途断电会回退；
+- 必须拔电池冷启动才会重新加载。
 
 ---
 
-## 4. Troubleshooting
+## 4. 故障排查
 
 ```mermaid
 flowchart TD
-    T1{Camera not found by<br/>xt3_cfg.py info} --> T1a[DCheck service mode: black screen + orange LED]
-    T1a --> T1b[Zadig sees 04CB:FF80?]
-    T1b -- No --> T1c[Change USB-A port / data cable<br/>hold buttons longer]
-    T1b -- Yes --> T1d[Install WinUSB driver]
-    T1d --> T1e[Close Tether App / X Acquire / Capture One]
-    T1e --> T1f[Retry info]
+    T1{xt3_cfg.py info<br/>找不到相机} --> T1a[确认服务模式：黑屏 + 橙灯]
+    T1a --> T1b[Zadig 能看到 04CB:FF80 吗?]
+    T1b -- 否 --> T1c[换 USB-A 口 / 数据线<br/>按住更久]
+    T1b -- 是 --> T1d[安装 WinUSB 驱动]
+    T1d --> T1e[关掉 Tether App / X Acquire / Capture One]
+    T1e --> T1f[重试 info]
 
-    T2{Countdown unchanged<br/>after patch} --> T2a[peek 0x8E4D]
-    T2a --> T2b{Values are 7200?}
-    T2b -- No --> T2c[Save was interrupted<br/>retry patch, wait 90 s, then battery pull]
-    T2b -- Yes --> T2d[Did you pull the battery?<br/>cold boot is required]
-    T2d --> T2e[Check 4K 59.94P specifically<br/>1080/4K30 mode is 29:59 by design]
+    T2{写入后倒计时没变} --> T2a[peek 0x8E4D]
+    T2a --> T2b{值是 7200 吗?}
+    T2b -- 否 --> T2c[保存被打断<br/>重试 patch，等 90 秒，再拔电池]
+    T2b -- 是 --> T2d[拔电池了吗?<br/>必须冷启动]
+    T2d --> T2e[确认看的是 4K 59.94P<br/>1080/4K30 本来就是 29:59]
 
-    T3{Yellow thermometer<br/>during recording} --> T3a[Thermal warning — expected<br/>recording continues]
-    T3a --> T3b[At thermal limit the camera<br/>saves and stops — by design]
+    T3{录制中出现黄色温度计} --> T3a[热警告，正常现象<br/>录制继续]
+    T3a --> T3b[到达热限时相机会存盘并停止<br/>这是设计行为]
 ```
 
-### Common issues / 常见问题
+### 常见问题
 
-| Symptom | Cause | Fix |
+| 现象 | 原因 | 处理 |
 |---|---|---|
-| `camera not found` | not in service mode, or WinUSB missing | re-enter service mode, install driver with Zadig |
-| LED blinks twice then off, no device | USB-C-to-C cable or hub | use USB-A port + USB-A→C data cable |
-| `save: OK` but values revert | save interrupted (waited < 90 s) | retry `patch ... --wait 90`, then pull battery |
-| Countdown unchanged but `peek` = 7200 | battery not pulled | cold boot: remove battery 10 s |
-| 1080 still shows 29:59 | 30 min is the stock value for that mode | re-check `peek`; 4K60p is the mode that was 19:59 |
-| Yellow thermometer icon | thermal warning (normal) | recording continues; camera stops at the thermal limit |
-| Battery drains while USB-C connected | USB-C charges, does not power the camera | use dummy battery + DC coupler for long takes |
+| `camera not found` | 没进服务模式，或缺 WinUSB 驱动 | 重进服务模式，用 Zadig 装驱动 |
+| 灯闪两下就灭、设备管理器无变化 | USB‑C to C 线或 hub | 换 USB‑A 口 + USB‑A→C 数据线 |
+| `save: OK` 但重启后值回退 | 保存被打断（等待不足 90 秒） | 重试 `patch ... --wait 90`，再拔电池 |
+| 倒计时没变但 `peek` 是 7200 | 没拔电池冷启动 | 拔电池 10 秒再开机 |
+| 1080 还是 29:59 | 该模式原厂就是 30 分钟 | 看 `peek`；原来 19:59 的是 4K60p |
+| 黄色温度计 | 热警告（正常） | 录制继续；到热限自动停止 |
+| 插着 USB‑C 还在掉电 | USB‑C 是充电不是供电 | 长时间录制用假电池 + 直流电源 |
 
 ---
 
-## 5. Checklist
+## 5. 上机检查清单
 
-- [ ] Camera charged, USB-A data cable, direct port (no hub)
-- [ ] Service mode confirmed (blank screen + orange LED)
-- [ ] `info` shows `X-T3`
-- [ ] `dump cfg.bin` saved somewhere safe (contains serial number — do not publish)
-- [ ] `peek 0x8E4D` shows the stock 1198/1200/1797/1799 values
-- [ ] `patch 0x8E4D 7200 --wait 90` completed, `save: OK`
-- [ ] Power off, battery out 10 s, boot
-- [ ] 4K60p countdown ≈ 2:00:00
-- [ ] Long recording test passed
-- [ ] Restore plan known (`backups/` + `cfg.bin` + stock table)
+- [ ] 电池满电、USB‑A 数据线、直插主板（不用 hub）
+- [ ] 服务模式已确认（黑屏 + 橙灯）
+- [ ] `info` 显示 `X-T3`
+- [ ] `dump cfg.bin` 已保存到安全位置（含序列号，**不要公开**）
+- [ ] `peek 0x8E4D` 显示原厂值 1198/1200/1797/1799
+- [ ] `patch 0x8E4D 7200 --wait 90` 完成，`save: OK`
+- [ ] 关机、拔电池 10 秒、开机
+- [ ] 4K60p 倒计时 ≈ 2:00:00
+- [ ] 长时间实拍验证通过
+- [ ] 已知恢复方式（`backups/` + `cfg.bin` + 原厂值表）

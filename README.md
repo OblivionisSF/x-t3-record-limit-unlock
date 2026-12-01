@@ -1,146 +1,137 @@
-# X-T3 Record Limit Unlock
+# X-T3 录制时长限制破解
 
-> 中文名：**X‑T3 录制时长限制破解**
+[English](README.en.md) | **中文**
 
-Remove the **20 / 30-minute movie recording cap** on the Fujifilm **X-T3** by editing the
-camera's configuration data (`cfgdata`) over the service ("jig") USB interface.
+通过相机**服务模式（jig）USB 接口**修改机身配置数据（`cfgdata`），解除富士 **X‑T3** 的
+20 / 30 分钟电影录制上限。
 
-**No firmware is flashed.** Only 48 bytes in the camera's configuration area are changed,
-and a backup is taken before every write.
+**不刷固件。** 只改配置区里的 48 个字节，每次写入前自动备份。
 
-Tested on: **X-T3, firmware 5.11**. The countdown changed from `19:59 / 29:59` to
-`2:00:00` and recording continues past the old limits.
+**实测机型：** X‑T3，固件 5.11。倒计时从 `19:59 / 29:59` 变为 `2:00:00`，录制可超过原上限。
 
 ---
 
-## Why it works
+## 原理
 
-The recording limit is **not** in the firmware image. It lives in the camera's per-unit
-configuration data (4,718,592 bytes, mapped to RAM at `0x3E68000` at boot):
+录制上限**不在固件镜像里**，而在相机每台机器独立的配置数据中（4,718,592 字节，开机时映射到 RAM 的 `0x3E68000`）：
 
-| Field | Value |
+| 项目 | 值 |
 |---|---|
-| Offset | `0x8E4D` |
-| Format | 24 × little-endian **u16, seconds**, one per movie mode |
-| Stock values | `1198 1200 1797 1799 1799 1797` × 4 groups (19:58 / 20:00 / 29:57 / 29:59) |
-| Patched values | `7200` × 24 (2 hours) |
+| 偏移 | `0x8E4D` |
+| 格式 | 24 × little‑endian **u16，单位秒**，每个电影模式一项 |
+| 原厂值 | `1198 1200 1797 1799 1799 1797` × 4 组（19:58 / 20:00 / 29:57 / 29:59） |
+| 修改值 | `7200` × 24（2 小时） |
 
-The camera reads this table at boot, so changing it changes the cap. Thermal protection is
-a completely separate mechanism and stays untouched — the camera still warns and aborts
-when it gets too hot.
+相机开机时读取这张表，所以改表就等于改上限。**热保护是独立机制，完全没有改动**——相机仍然会在过热时警告并中止录制。
 
-> The same table exists on the X-T4 at the same offset; this tool follows the approach of
-> the X-T4 "fujiflake" tool and reuses the `fffw` jig library.
+> X‑T4 上有同一张表、同一个偏移；本工具参考了 fujiflake 的 X‑T4 工具，并复用了 `fffw` 的 jig 库。
 
 ---
 
-## Workflow
+## 流程图
 
 ```mermaid
 flowchart LR
-    A[Service mode<br/>SHUTTER + UP] --> B[info]
-    B --> C[dump<br/>full backup]
+    A[服务模式<br/>快门+上方向键] --> B[info]
+    B --> C[dump<br/>全量备份]
     C --> D[peek 0x8E4D]
     D --> E[patch 7200<br/>--wait 90]
-    E --> F[battery pull<br/>cold boot]
-    F --> G[verify countdown<br/>record &gt; 20/30 min]
+    E --> F[拔电池<br/>冷启动]
+    F --> G[验证倒计时<br/>实拍 &gt; 20/30 分钟]
 ```
 
-Full flowchart, patch sequence diagram, troubleshooting tree and checklist:
-**[docs/FLOW.md](docs/FLOW.md)**
+完整流程图、写入时序图、故障排查树和检查清单：
+**[docs/FLOW.md](docs/FLOW.md)**（英文版：[docs/FLOW.en.md](docs/FLOW.en.md)）
 
 ---
 
-## Requirements
+## 环境要求
 
 - Python 3.9+
 - `pip install libusb1`
-- A USB **data** cable (not charge-only), plugged into a **USB-A** port on the PC
-- Windows: WinUSB driver for `04CB:FF80` (install once with [Zadig](https://zadig.akeo.ie/))
-- Linux: udev rules from the `fffw` project, or run as root
+- **USB 数据线**（不是充电线），插电脑的 **USB‑A** 口
+- Windows：需要给 `04CB:FF80` 装 WinUSB 驱动（用 [Zadig](https://zadig.akeo.ie/) 装一次）
+- Linux：用 `fffw` 项目的 udev 规则，或以 root 运行
 
 ---
 
-## Step 1 — Put the camera into service mode
+## 步骤 1 — 进入服务模式
 
-1. Camera **off**, USB cable connected
-2. **Hold the shutter button + the UP button**
-3. While holding both, turn the camera **on**
-4. Keep holding for ~2–5 seconds
+1. 相机**关机**，插好 USB 线
+2. **按住快门键 + 上方向键**
+3. 保持按住，把相机**开机**
+4. 继续按住约 2–5 秒
 
-Success looks like: **blank screen + orange indicator LED**.
+成功标志：**屏幕黑屏 + 橙色指示灯亮**。
 
-> If the LED blinks twice and dies, or Zadig shows nothing: try another USB-A port and a
-> different data cable, and hold the buttons longer.
+> 如果灯闪两下就灭、或 Zadig 里看不到设备：换一个 USB‑A 口、换一根数据线，并延长按住时间。
 
-## Step 2 — Driver (Windows, once)
+## 步骤 2 — 装驱动（Windows，只需一次）
 
-Open Zadig → `Options → List All Devices` → select **04CB / FF80** → choose **WinUSB** →
-`Install Driver`.
+打开 Zadig → `Options → List All Devices` → 选中 **04CB / FF80** → 目标驱动选 **WinUSB** →
+点 `Install Driver`。
 
-## Step 3 — Check the connection
+## 步骤 3 — 检查连接
 
 ```bash
-cd xt3-video-limit
+cd x-t3-record-limit-unlock
 python xt3_cfg.py info
 ```
 
-Expected output:
+正常输出：
 
 ```
 device: {'product': 'X-T3', 'fw': '2.58', 'vendor': 'FUJIFILM'}
 cfg size: 4,718,592 bytes   max rw: 256
 ```
 
-## Step 4 — Back up the configuration (read-only)
+## 步骤 4 — 备份配置（只读）
 
 ```bash
 python xt3_cfg.py dump cfg.bin
 ```
 
-This dumps the whole 4.7 MB configuration area. **Keep this file** — it is a full backup.
+导出完整的 4.7 MB 配置区。**务必保留这个文件**——它是全量备份。
 
-You can inspect the cap table before writing:
+写入前可以先检查上限表：
 
 ```bash
-python xt3_cfg.py find cfg.bin      # scan a dump for cap-like tables
-python xt3_cfg.py peek 0x8E4D       # read the 24 values from the camera
+python xt3_cfg.py find cfg.bin      # 在 dump 里扫描类似上限表的位置
+python xt3_cfg.py peek 0x8E4D       # 直接读相机里的 24 个值
 ```
 
-## Step 5 — Patch
+## 步骤 5 — 写入
 
 ```bash
 python xt3_cfg.py patch 0x8E4D 7200 --wait 90
 ```
 
-- writes `7200` into all 24 slots,
-- reads them back and verifies,
-- asks the camera to save the config to EEPROM,
-- waits **90 seconds** for the EEPROM write to finish.
+- 把 24 个值全部写成 `7200`；
+- 回读并校验；
+- 请求相机把配置保存到 EEPROM；
+- **等待 90 秒**让 EEPROM 写完。
 
-> **Do not cut power during the wait.** A 5-second wait is not enough on the X-T3 — the
-> write gets interrupted and the values revert at the next boot.
+> **等待期间不要断电。** X‑T3 上 5 秒不够——写入会被打断，下次开机会恢复原值。
 
-## Step 6 — Power cycle to activate
+## 步骤 6 — 冷启动生效
 
-1. Power the camera off
-2. **Remove the battery for ~10 seconds**
-3. Reinsert the battery and boot normally
+1. 相机关机
+2. **拔掉电池，等约 10 秒**
+3. 装回电池，正常开机
 
-The config is only reloaded from EEPROM on a cold boot.
+配置只在冷启动时才会从 EEPROM 重新加载。
 
-## Step 7 — Verify
+## 步骤 7 — 验证
 
-- Movie mode, 4K 59.94P: countdown should show ~`2:00:00` (or `119:59`)
-- `python xt3_cfg.py peek 0x8E4D` should print `7200 7200 ...`
-- Record for more than 20 / 30 minutes — it should keep going until the camera hits its
-  thermal limit
+- 电影模式，4K 59.94P：倒计时应显示约 `2:00:00`（或 `119:59`）
+- `python xt3_cfg.py peek 0x8E4D` 应输出 `7200 7200 ...`
+- 实拍超过 20 / 30 分钟——应该能一直录到相机的热保护为止
 
 ---
 
-## Restore
+## 恢复原厂
 
-The original 24 values are:
+原厂 24 个值：
 
 ```
 1198 1200 1797 1799 1799 1797
@@ -149,63 +140,54 @@ The original 24 values are:
 1797 1799 1797 1799 1799 1797
 ```
 
-Restore by writing this table back at `0x8E4D` (same `patch` flow), or write back the
-48-byte backup created in `backups/`, or restore the whole `cfg.bin` dump.
+把这张表写回 `0x8E4D` 即可（同样走 `patch` 流程）；也可以写回 `backups/` 里的 48 字节备份，
+或者直接用 `cfg.bin` 恢复整个配置区。
 
-A **factory reset** rewrites the configuration defaults, so the cap comes back.
-
----
-
-## Notes
-
-- **Thermal protection is untouched.** Long recordings still trigger the yellow
-  thermometer warning and, at the thermal limit, the camera aborts the clip and returns to
-  standby. That is expected.
-- **USB-C charging is not power supply.** While recording, the camera drains the battery
-  faster than USB-C can charge it (and charging is throttled when the battery is hot).
-  For long takes use a dummy battery + DC coupler, or a battery grip.
-- **Firmware updates** normally keep `cfgdata`, but re-run `peek` after an update. If the
-  values are back to stock, apply the patch again.
-- Files will still be split at the filesystem limit (~4 GB) during very long recordings.
+**恢复出厂设置**会把配置重写为默认值，上限会回来。
 
 ---
 
-## Safety
+## 注意事项
 
-- Only 48 bytes of configuration data are changed; no firmware, no bootloader, no SD card.
-- The write goes through the camera's own service-mode commands (the same interface used
-  for factory calibration).
-- A full configuration dump and a 48-byte backup are taken before writing.
-- The main risk is losing power during the EEPROM write — use a charged battery and wait
-  the full 90 seconds.
-
-**Use at your own risk.** This is an unofficial tool, not affiliated with Fujifilm.
+- **热保护没有被改动。** 长时间录制仍会出现黄色温度计警告，到达热限时相机会中止录制并回到待机——这是预期行为。
+- **USB‑C 是充电口，不是供电口。** 录制时放电快于充电（电池发热还会让充电降流）。长时间录制建议用假电池 + 直流电源，或电池手柄。
+- **固件升级**一般会保留 `cfgdata`，但升级后建议跑一次 `peek`；如果值回到原厂，重新应用补丁。
+- 超长录制时文件仍会按文件系统限制（约 4 GB）分段。
 
 ---
 
-## Repository layout
+## 安全说明
+
+- 只改 48 字节配置数据，不碰固件、不碰 bootloader、不碰 SD 卡；
+- 写入走的是相机自己的服务模式命令（工厂校准用的同一套接口）；
+- 写入前有全量配置备份和 48 字节小备份；
+- 主要风险是 EEPROM 写入过程中断电——请用满电电池，并等满 90 秒。
+
+**使用风险自负。** 本项目为非官方工具，与富士无关。
+
+---
+
+## 仓库结构
 
 ```
 .
-├─ xt3_cfg.py              patcher: info / dump / find / peek / patch
-├─ fffw/ff80/              jig-mode USB library (vendored, MIT)
+├─ xt3_cfg.py              工具：info / dump / find / peek / patch
+├─ fffw/ff80/              jig 模式 USB 库（内置，MIT）
 ├─ docs/
-│  ├─ FLOW.md              workflow diagrams, troubleshooting, checklist
-│  └─ TECHNICAL.md         reverse-engineering notes (Chinese)
+│  ├─ FLOW.md              流程图、排查、清单（中文）
+│  ├─ FLOW.en.md           同上，英文
+│  ├─ TECHNICAL.md         逆向技术记录（中文）
+│  └─ TECHNICAL.en.md      同上，英文
 ├─ LICENSE                 MIT
-└─ NOTICE.md               third-party credits
+└─ NOTICE.md               第三方归属
 ```
 
-## Credits
+## 致谢
 
-- [`fujiflake`](https://github.com/fujiflake) — the X-T4 video limit tool that identified
-  the `cfgdata` table and its offset.
-- [`tiredboffin/fffw`](https://github.com/tiredboffin/fffw) — the `ff80` jig-mode library
-  (MIT), vendored under `fffw/ff80`.
-- The reverse-engineering notes in [`docs/TECHNICAL.md`](docs/TECHNICAL.md) (Chinese) cover
-  the firmware analysis that led here, including the dead ends.
+- [`fujiflake`](https://github.com/fujiflake) —— X‑T4 录制限制工具，最早指出 `cfgdata` 表和偏移；
+- [`tiredboffin/fffw`](https://github.com/tiredboffin/fffw) —— `ff80` jig 模式库（MIT），内置在 `fffw/ff80`；
+- `docs/TECHNICAL.md` 记录了走到这一步的固件逆向过程，包括走过的弯路。
 
-## License
+## 许可证
 
-MIT — see [LICENSE](LICENSE). Third-party components keep their own licenses; see
-[NOTICE.md](NOTICE.md).
+MIT —— 见 [LICENSE](LICENSE)。第三方组件保留其原有许可证，见 [NOTICE.md](NOTICE.md)。
