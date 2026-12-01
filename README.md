@@ -295,7 +295,7 @@ python xt3_cfg.py restore backups/caps-YYYYMMDD-HHMMSS.bin --wait 90
 ├─ xt3_cfg.py              工具：info / dump / find / peek / patch / restore
 ├─ fffw/ff80/              jig 模式 USB 库（内置，MIT）
 ├─ docs/
-│  ├─ FLOW.md              流程图、排查、清单（中文）
+│  ├─ FLOW.md              操作流程、排查、清单（中文）
 │  ├─ FLOW.en.md           同上，英文
 │  ├─ TECHNICAL.md         逆向技术记录（中文）
 │  └─ TECHNICAL.en.md      同上，英文

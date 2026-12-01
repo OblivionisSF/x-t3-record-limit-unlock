@@ -331,7 +331,7 @@ the project at any time. If you disagree with any of the above, do not use the p
 ├─ xt3_cfg.py              patcher: info / dump / find / peek / patch / restore
 ├─ fffw/ff80/              jig-mode USB library (vendored, MIT)
 ├─ docs/
-│  ├─ FLOW.md              workflow diagrams, troubleshooting (Chinese)
+│  ├─ FLOW.md              workflow steps, troubleshooting (Chinese)
 │  ├─ FLOW.en.md           same, in English
 │  ├─ TECHNICAL.md         reverse-engineering notes (Chinese)
 │  └─ TECHNICAL.en.md      same, in English
