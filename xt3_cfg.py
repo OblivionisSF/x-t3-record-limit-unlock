@@ -95,7 +95,9 @@ def find_caps(data: bytes):
     """Return candidate offsets of a 24x u16 seconds table."""
     out = []
     for off in range(0, len(data) - CAP_SIZE):
-        if off % 2:
+        # cheap pre-filter: the first value must be a plausible duration
+        v0 = data[off] | (data[off + 1] << 8)
+        if not 60 <= v0 <= 8 * 3600:
             continue
         vals = struct.unpack_from("<%dH" % CAP_COUNT, data, off)
         if not all(60 <= v <= 8 * 3600 for v in vals):
