@@ -2,6 +2,9 @@
 
 **English** | [中文](FLOW.md)
 
+> ⚠️ This project is AI-generated. Modifying cfgdata carries risk — make a full backup first
+> and read the "Safety and risks" section in the README.
+
 ---
 
 ## 1. End-to-end procedure

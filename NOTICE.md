@@ -3,6 +3,17 @@
 This repository contains or derives from third-party work. Their licenses apply to the
 respective parts.
 
+## AI-generated content
+
+This repository was produced with **AI assistance** — code, documentation and analysis.
+Review everything yourself before using it on hardware.
+
+## Risk
+
+Modifying the camera's configuration data (`cfgdata`) can lose settings, break features, or,
+in the worst case, require a reflash or service repair. This tool does not flash firmware,
+but it does write the camera's configuration area in service mode. **Use at your own risk.**
+
 ## fffw / ff80 — jig-mode library
 
 - Source: https://github.com/tiredboffin/fffw

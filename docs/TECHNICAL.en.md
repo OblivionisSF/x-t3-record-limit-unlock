@@ -204,7 +204,13 @@ takes use a **dummy battery + DC coupler** or a battery grip.
 
 ---
 
-## 10. Disclaimer
+## 10. Disclaimer and risks
 
-Personal research project, not affiliated with FUJIFILM. Modifying cfgdata carries risk;
-make a full backup first and proceed at your own risk.
+- **This project is AI-generated**: review the code, documentation and conclusions before
+  using it.
+- Personal research project, not affiliated with FUJIFILM.
+- Modifying cfgdata is risky: a wrong value or a power loss during the write can lose
+  settings, break features, or in the worst case require a reflash or service repair.
+- The tool does not flash firmware, but it writes the configuration area in service mode;
+  make a full backup first and follow the steps exactly.
+- **Use at your own risk.**

@@ -2,6 +2,16 @@
 
 **English** | [中文](README.md)
 
+> ⚠️ **Read before use**
+>
+> - **This project is AI-generated** (code, documentation and analysis). Review the code
+>   yourself before running it on a camera.
+> - **Modifying camera configuration data is risky**: a wrong value or a power loss during
+>   the write can lose settings, break features, or in the worst case require service.
+>   **Use at your own risk.**
+> - This tool **does not flash firmware**, but it does write the camera's configuration
+>   area in service mode. Always make a full backup and follow the steps exactly.
+
 Remove the **20 / 30-minute movie recording cap** on the Fujifilm **X-T3** by editing the
 camera's configuration data (`cfgdata`) over the service ("jig") USB interface.
 
@@ -169,16 +179,36 @@ A **factory reset** rewrites the configuration defaults, so the cap comes back.
 
 ---
 
-## Safety
+## Safety and risks
 
-- Only 48 bytes of configuration data are changed; no firmware, no bootloader, no SD card.
-- The write goes through the camera's own service-mode commands (the same interface used
-  for factory calibration).
-- A full configuration dump and a 48-byte backup are taken before writing.
-- The main risk is losing power during the EEPROM write — use a charged battery and wait
-  the full 90 seconds.
+> **This is not a firmware flash**, but it writes the camera's configuration area (cfgdata)
+> in service mode. Understand the risks before you start.
 
-**Use at your own risk.** This is an unofficial tool, not affiliated with Fujifilm.
+**What it does and does not do**
+
+- changes only 48 bytes of configuration data;
+- does not touch firmware, the bootloader, the SD card, or sensor calibration.
+
+**Possible risks and consequences**
+
+| Risk | Consequence | Mitigation |
+|---|---|---|
+| Wrong offset or value | abnormal config, broken features, lost settings | follow the steps; `dump` a full backup; `peek` to confirm stock values first |
+| Power loss during save | incomplete config write, boot problems, defaults restored | charged battery; wait the full **90 seconds** after saving |
+| Different firmware / service-mode behaviour | steps do not apply, write fails | confirm model and firmware first; stop if unsure |
+| Factory reset | patch is lost, cap returns | re-apply the patch |
+| Worst case | reflash or service repair | keep the full `cfg.bin` backup |
+
+**What can be restored**
+
+- the 48 bytes: write back the backup from `backups/`;
+- the whole configuration area: write back `cfg.bin`;
+- the stock values are known (see "Restore").
+
+**This project is AI-generated**; review the code, docs and conclusions yourself. The author
+is not responsible for any device damage or data loss.
+**Use at your own risk.** Unofficial tool, not affiliated with Fujifilm. Not recommended for
+people without modding experience.
 
 ---
 
@@ -204,8 +234,6 @@ A **factory reset** rewrites the configuration defaults, so the cap comes back.
   first identified the `cfgdata` table and its offset.
 - [`tiredboffin/fffw`](https://github.com/tiredboffin/fffw) — the `ff80` jig-mode library
   (MIT), vendored under `fffw/ff80`.
-- The reverse-engineering notes cover the firmware analysis that led here, including the
-  dead ends.
 
 ## License
 

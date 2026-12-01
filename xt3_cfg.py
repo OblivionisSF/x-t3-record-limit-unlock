@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """X-T3 config-data (cfgdata) helper for the video record limit.
 
+!! AI-GENERATED PROJECT - REVIEW BEFORE USE !!
+This script was produced with AI assistance. It writes the camera's configuration
+area in service mode. A wrong value or a power loss during the EEPROM write can lose
+settings or leave the camera in a bad state. Back up first (dump) and use at your own
+risk. Not a firmware flash; no firmware/bootloader/SD-card changes.
+
 Uses the ff80 jig protocol (service mode) to read/patch the camera's
 configuration blob.  The 30/20-minute caps live there as 24 little-endian
 u16 seconds (one per movie mode), exactly like the X-T4 tool by fujiflake.
@@ -165,6 +171,9 @@ def cmd_peek(args):
 def cmd_patch(args):
     off = args.offset
     secs = args.seconds
+    print("WARNING: AI-generated tool. Writing cfgdata is risky.")
+    print("         Make sure you have a full backup (dump) and a charged battery,")
+    print("         and wait the full 90 s after saving before cutting power.")
     ctx, h, fft, jig = open_camera()
     try:
         info = device_info(jig)
